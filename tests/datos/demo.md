@@ -10,6 +10,7 @@ formato: 1
 > - `#ASIG` asignatura: la etiqueta de la tabla *Asignaturas* (al final). Una tarea puede no tener.
 > - `@AAAA-MM-DD` fecha límite; la hora `HH:MM` detrás es opcional.
 > - Prioridad: `!max`, `!alta`, `!media` o `!baja`; sin nada es normal.
+> - Tipo: `+examen`, `+entrega`, `+practica` o `+avance` (opcional; los exámenes se dan por hechos al pasar su fecha).
 > - `- [x]` hecha (la app añade `✓AAAA-MM-DD` con el día) · `- [-]` cancelada.
 > - `↻semanal` se repite (también `↻diaria`, `↻laborables`, `↻mensual`, `↻lunes`, `↻2s` = cada 2 semanas): al marcarla hecha aparece la siguiente.
 > - Subtareas: con sangría (tabulador) debajo de su tarea.
@@ -105,3 +106,14 @@ formato: 1
 - C2 lun 09:00-11:00 EST
 - C2 mar 11:30-13:30 ELE
 - C2 jue 09:00-11:00 ECO
+
+### Horario laboral
+
+- lun-jue 16:00-20:00 Biblioteca
+- vie 10:00-14:00 Biblioteca
+
+### Días sin trabajo
+
+- 2026-12-07 Día de la Constitución (traslado)
+- 2026-12-08 La Inmaculada Concepción
+- 2026-12-24..2027-01-06 Vacaciones

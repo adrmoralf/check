@@ -30,6 +30,8 @@ export interface AjustesEquipo {
   gistToken: string;
   gistId: string;
   gistArchivo: string;
+  /** Dueño del Gist (lo devuelve GitHub al publicar), para dar los enlaces de suscripción */
+  gistUsuario: string;
   publicarSolo: boolean;
   /** Avisos del sistema: resumen diario a `avisoHora` y aviso `avisoHorasAntes` antes de las tareas con hora */
   avisos: boolean;
@@ -56,6 +58,8 @@ export interface Ajustes extends AjustesEquipo {
   c2: Periodo;
   noLectivos: string;
   horario: string;
+  horarioLaboral: string;
+  sinTrabajo: string;
   /** Nombre del archivo, para los textos de la interfaz */
   notaTareas: string;
 }
@@ -90,6 +94,7 @@ export const EQUIPO_INICIAL: AjustesEquipo = {
   gistToken: "",
   gistId: "",
   gistArchivo: "obsidian.ics",
+  gistUsuario: "",
   publicarSolo: true,
   avisos: true,
   avisoHora: "09:00",
@@ -143,6 +148,9 @@ export function cursoDeEjemplo(ahora = new Date()) {
       "C2 mar 11:30-13:30 ELE",
       "C2 jue 09:00-11:00 ECO",
     ].join("\n"),
+    // Jornada laboral: vacía (quien trabaje la añade en su archivo, ver core/trabajo)
+    horarioLaboral: "",
+    sinTrabajo: "",
   };
 }
 

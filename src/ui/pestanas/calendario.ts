@@ -7,7 +7,8 @@ import { ordenar, pendiente } from "../../core/consultas";
 import { clasesDelDia, noLectivoDe } from "../../core/curso";
 import { MESES_LARGOS, fechaLarga, lunesDe, primeroDeMes, sumarDias, sumarMeses } from "../../core/fechas";
 import { lista, zonaSoltar } from "../fila";
-import { cabeceraDoc, listaClases, titulo } from "../comun";
+import { cabeceraDoc, jornadaDelDia, listaClases, titulo } from "../comun";
+import { seTrabajaria, turnosDelDia } from "../../core/trabajo";
 import { ModalAnadir } from "../modales";
 
 const CABECERA = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
@@ -62,6 +63,17 @@ export function pintarCalendario(ctx: Contexto, el: HTMLElement) {
     if (noLectivo) celda.addClass("cal-nolectivo");
 
     celda.createDiv({ cls: "cal-num", text: String(Number(dia.slice(8))) });
+    // Jornada laboral: una franja con su propio color (o el festivo, si ese día se trabajaría)
+    const turnos = turnosDelDia(dia, p.curso.turnos, p.curso.sinTrabajo);
+    const libre = turnos.length ? undefined : noLectivoDe(dia, p.curso.sinTrabajo);
+    if (turnos.length) {
+      const franja = turnos.map((t) => `${t.inicio}–${t.fin}`).join(" · ");
+      // En la celda no cabe «16:00–20:00»: se abrevia a «16–20 h» (con minutos si los hay)
+      const corta = turnos.map((t) => `${horaCorta(t.inicio)}–${horaCorta(t.fin)}`).join(" · ") + " h";
+      celda.createDiv({ cls: "cal-trabajo", text: corta, attr: { title: `Trabajo: ${franja}` } });
+    } else if (libre && seTrabajaria(dia, p.curso.turnos)) {
+      celda.createDiv({ cls: "cal-sin-trabajo", text: libre.nombre, attr: { title: `${libre.nombre}: no trabajas` } });
+    }
     const marcas = celda.createDiv({ cls: "cal-marcas" });
     for (const t of ts.slice(0, MAX_MARCAS)) {
       const mk = marcas.createDiv({ cls: "cal-marca", text: t.descripcion });
@@ -70,7 +82,8 @@ export function pintarCalendario(ctx: Contexto, el: HTMLElement) {
     }
     if (ts.length > MAX_MARCAS) marcas.createDiv({ cls: "cal-mas", text: `y ${ts.length - MAX_MARCAS} más` });
 
-    const etiqueta = [fechaLarga(dia), noLectivo?.nombre, ...ts.map((t) => t.descripcion)].filter(Boolean).join(". ");
+    const trabajo = turnos.length ? `Trabajo ${turnos.map((t) => `de ${t.inicio} a ${t.fin}`).join(" y ")}` : "";
+    const etiqueta = [fechaLarga(dia), noLectivo?.nombre, libre?.nombre, trabajo, ...ts.map((t) => t.descripcion)].filter(Boolean).join(". ");
     celda.setAttr("aria-label", etiqueta);
     const elegir = () => {
       panel.diaSeleccionado = dia;
@@ -92,5 +105,12 @@ export function pintarCalendario(ctx: Contexto, el: HTMLElement) {
   if (noLectivo) det.createDiv({ cls: "hoja-dato-suave", text: `${noLectivo.nombre}: no lectivo` });
   const clases = clasesDelDia(sel, p.curso.clases, p.ajustes.c1, p.ajustes.c2, p.curso.noLectivos);
   if (clases.length) listaClases(p, det, clases, sel);
+  jornadaDelDia(p, det, sel)?.addClass("cal-detalle-trabajo");
   lista(p, det, porFecha.get(sel) ?? [], { hoy, todas, mostrarFecha: false }, "Sin tareas este día.");
+}
+
+/** «16:00» → «16», «08:30» → «8:30». */
+function horaCorta(h: string): string {
+  const [hh, mm] = h.split(":");
+  return mm === "00" ? String(Number(hh)) : `${Number(hh)}:${mm}`;
 }

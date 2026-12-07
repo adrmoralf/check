@@ -72,3 +72,66 @@ export function generarIcs(tareas: TareaIdx[], nombreAsignatura: (tag: string) =
     "END:VCALENDAR",
   ].map(plegar).join("\r\n") + "\r\n";
 }
+
+/** Evento con hora de inicio y fin (un turno de trabajo, una clase). */
+export interface EventoConHora {
+  /** Parte única del identificador: no cambia aunque se vuelva a publicar */
+  id: string;
+  fecha: string;
+  inicio: string;
+  fin: string;
+  titulo: string;
+  lugar?: string;
+}
+
+/**
+ * Calendario de eventos con hora, en su propio archivo: en Google es otro calendario suscrito,
+ * con su propio color (Google no deja dar color a cada evento de un calendario suscrito).
+ */
+export function generarIcsConHora(nombre: string, eventos: EventoConHora[], ahora = new Date()): string {
+  const sello = ahora.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const ev: string[] = [];
+  for (const e of eventos) {
+    ev.push(
+      "BEGIN:VEVENT",
+      `UID:${e.id}-${compacta(e.fecha)}-${e.inicio.replace(":", "")}@tareas-app`,
+      `DTSTAMP:${sello}`,
+      `DTSTART:${utc(e.fecha, e.inicio)}`,
+      `DTEND:${utc(e.fecha, e.fin)}`,
+      `SUMMARY:${escapar(e.titulo)}`,
+    );
+    if (e.lugar) ev.push(`LOCATION:${escapar(e.lugar)}`);
+    ev.push("TRANSP:OPAQUE", "END:VEVENT");
+  }
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//tareas-app//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    `X-WR-CALNAME:${escapar(nombre)}`,
+    ...ev,
+    "END:VCALENDAR",
+  ].map(plegar).join("\r\n") + "\r\n";
+}
+
+/**
+ * El horario: las clases (con la asignatura como título y el aula como lugar) y los turnos de
+ * trabajo, juntos en un solo calendario, «Horario», ordenados por fecha y hora.
+ */
+export function generarIcsHorario(
+  turnos: { fecha: string; turno: { inicio: string; fin: string; nota: string } }[],
+  clases: { fecha: string; clase: { inicio: string; fin: string; tag: string; aula: string } }[],
+  nombreAsignatura: (tag: string) => string | undefined,
+  ahora = new Date(),
+): string {
+  const eventos: EventoConHora[] = [
+    ...turnos.map(({ fecha, turno }) => ({ id: "trabajo", fecha, inicio: turno.inicio, fin: turno.fin, titulo: turno.nota ? `Trabajo · ${turno.nota}` : "Trabajo" })),
+    ...clases.map(({ fecha, clase }) => ({
+      id: `clase-${clase.tag.toLowerCase()}`,
+      fecha,
+      inicio: clase.inicio,
+      fin: clase.fin,
+      titulo: nombreAsignatura(clase.tag) ?? clase.tag,
+      lugar: clase.aula || undefined,
+    })),
+  ];
+  eventos.sort((x, y) => (x.fecha + x.inicio).localeCompare(y.fecha + y.inicio));
+  return generarIcsConHora("Horario", eventos, ahora);
+}

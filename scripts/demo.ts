@@ -5,7 +5,12 @@ import { cursoDeEjemplo } from "../src/ajustes";
 import { insertarEnSeccion, insertarSubtarea } from "../src/core/insertar";
 import { documentoNuevo } from "../src/core/plantilla";
 
-const curso = cursoDeEjemplo(new Date(2026, 10, 28));
+const curso = {
+  ...cursoDeEjemplo(new Date(2026, 10, 28)),
+  // Un trabajo de tarde inventado, para ver la jornada laboral en Hoy y en el Calendario
+  horarioLaboral: ["lun-jue 16:00-20:00 Biblioteca", "vie 10:00-14:00 Biblioteca"].join("\n"),
+  sinTrabajo: ["2026-12-07 Día de la Constitución (traslado)", "2026-12-08 La Inmaculada Concepción", "2026-12-24..2027-01-06 Vacaciones"].join("\n"),
+};
 const nombre = (tag: string) => curso.asignaturas.find((a) => a.tag === tag)?.nombre ?? "Otras tareas";
 
 const tareas: [string, string, string[]?][] = [

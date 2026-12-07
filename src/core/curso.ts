@@ -125,3 +125,13 @@ export function avanceCuatrimestre(hoy: ISO, p: Periodo): number {
   if (total <= 0) return 0;
   return Math.min(1, Math.max(0, diasEntre(p.inicio, hoy) / total));
 }
+
+/** Las clases de `n` días desde `desde` (sin los no lectivos), para el calendario de Google. */
+export function clasesEntre(desde: ISO, n: number, clases: Clase[], c1: Periodo, c2: Periodo, noLectivos: NoLectivo[]): { fecha: ISO; clase: Clase }[] {
+  const res: { fecha: ISO; clase: Clase }[] = [];
+  for (let i = 0; i < n; i++) {
+    const fecha = sumarDias(desde, i);
+    for (const clase of clasesDelDia(fecha, clases, c1, c2, noLectivos)) res.push({ fecha, clase });
+  }
+  return res;
+}

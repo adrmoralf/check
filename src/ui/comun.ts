@@ -3,6 +3,8 @@
 
 import type PanelTareasPlugin from "../main";
 import { Clase } from "../core/curso";
+import { Turno, seTrabajaria, turnosDelDia } from "../core/trabajo";
+import { noLectivoDe } from "../core/curso";
 import { ISO, hoyISO } from "../core/fechas";
 
 /**
@@ -54,4 +56,31 @@ export function listaClases(p: PanelTareasPlugin, el: HTMLElement, clases: Clase
     f.setAttr("title", `${p.asignatura(c.tag)?.nombre ?? c.tag} · ${c.inicio}–${c.fin}${c.aula ? ` · ${c.aula}` : ""}`);
   }
   return l;
+}
+
+/** Turnos de trabajo de un día, con el color de la jornada laboral (si es hoy, marca el que está en curso). */
+export function listaTrabajo(el: HTMLElement, turnos: Turno[], dia: ISO) {
+  const l = el.createDiv({ cls: "clases" });
+  const esHoy = dia === hoyISO();
+  const ahora = new Date();
+  const min = ahora.getHours() * 60 + ahora.getMinutes();
+  for (const t of turnos) {
+    const f = l.createDiv({ cls: "clase clase-trabajo" });
+    if (esHoy && min >= minutos(t.fin)) f.addClass("clase-pasada");
+    if (esHoy && min >= minutos(t.inicio) && min < minutos(t.fin)) f.addClass("clase-ahora");
+    f.createSpan({ cls: "clase-tag", text: "Trabajo" });
+    f.createSpan({ cls: "clase-hora", text: `${t.inicio}–${t.fin}` });
+    f.createSpan({ cls: "clase-aula", text: t.nota });
+    f.setAttr("title", `Trabajo · ${t.inicio}–${t.fin}${t.nota ? ` · ${t.nota}` : ""}`);
+  }
+  return l;
+}
+
+/** La jornada de un día: sus turnos o, si es festivo o vacaciones un día que se trabajaría, el aviso. */
+export function jornadaDelDia(p: PanelTareasPlugin, el: HTMLElement, dia: ISO) {
+  const turnos = turnosDelDia(dia, p.curso.turnos, p.curso.sinTrabajo);
+  if (turnos.length) return listaTrabajo(el, turnos, dia);
+  const libre = noLectivoDe(dia, p.curso.sinTrabajo);
+  if (libre && seTrabajaria(dia, p.curso.turnos)) return el.createDiv({ cls: "hoja-dato-suave dato-sin-trabajo", text: `${libre.nombre}: no trabajas` });
+  return null;
 }

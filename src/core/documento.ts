@@ -13,6 +13,9 @@ export interface ConfigDocumento {
   c2: Periodo;
   noLectivos: string;
   horario: string;
+  /** Jornada laboral y días sin trabajo (festivos laborales, vacaciones): ver core/trabajo */
+  horarioLaboral: string;
+  sinTrabajo: string;
   errores: string[];
 }
 
@@ -106,7 +109,11 @@ function itemsLista(ls: string[]): string {
 }
 
 function buscar(secciones: Map<string, string[]>, ...nombres: string[]): string[] | undefined {
-  for (const [k, v] of secciones) if (nombres.some((n) => k.startsWith(n))) return v;
+  return buscarSi(secciones, (k) => nombres.some((n) => k.startsWith(n)));
+}
+
+function buscarSi(secciones: Map<string, string[]>, es: (nombre: string) => boolean): string[] | undefined {
+  for (const [k, v] of secciones) if (es(k)) return v;
   return undefined;
 }
 
@@ -143,10 +150,15 @@ export function leerConfig(contenido: string, defecto: ConfigDocumento): ConfigD
     }
   }
 
-  const nl = buscar(sec, "dias no lectivos", "festivos");
+  // Nombres exactos: «Horario laboral» no es el horario de clases ni «Festivos laborales» son días no lectivos
+  const nl = buscarSi(sec, (k) => k.startsWith("dias no lectivos") || k === "festivos");
   if (nl) cfg.noLectivos = itemsLista(nl);
-  const hor = buscar(sec, "horario");
+  const hor = buscarSi(sec, (k) => k === "horario" || k.startsWith("horario de clase"));
   if (hor) cfg.horario = itemsLista(hor);
+  const lab = buscarSi(sec, (k) => k.startsWith("horario laboral") || k.startsWith("jornada laboral") || k === "trabajo");
+  if (lab) cfg.horarioLaboral = itemsLista(lab);
+  const sin = buscarSi(sec, (k) => k.startsWith("dias sin trabajo") || k.startsWith("festivos laborales") || k.startsWith("vacaciones"));
+  if (sin) cfg.sinTrabajo = itemsLista(sin);
   return cfg;
 }
 
@@ -154,6 +166,11 @@ export function leerConfig(contenido: string, defecto: ConfigDocumento): ConfigD
 export function escribirConfig(cfg: Omit<ConfigDocumento, "errores">): string {
   const color = (c: string) => COLOR_ES_INV[c] ?? c;
   const cuatri = (c: CuatriAsig) => (c === "anual" ? "anual" : c);
+  const lista = (texto: string) => texto.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => `- ${l}`);
+  // La jornada laboral solo se escribe si hay algo (quien no trabaja no la necesita)
+  const laboral = cfg.horarioLaboral.trim() || cfg.sinTrabajo.trim()
+    ? ["### Horario laboral", "", ...lista(cfg.horarioLaboral), "", "### Días sin trabajo", "", ...lista(cfg.sinTrabajo), ""]
+    : [];
   return [
     "## Configuración",
     "",
@@ -172,12 +189,13 @@ export function escribirConfig(cfg: Omit<ConfigDocumento, "errores">): string {
     "",
     "### Días no lectivos",
     "",
-    ...cfg.noLectivos.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => `- ${l}`),
+    ...lista(cfg.noLectivos),
     "",
     "### Horario",
     "",
-    ...cfg.horario.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => `- ${l}`),
+    ...lista(cfg.horario),
     "",
+    ...laboral,
   ].join("\n");
 }
 

@@ -265,6 +265,9 @@ Tinta casi negra sobre papel frío, un azul marino institucional y dos tintas de
 ### Colores de asignatura
 Ocho preajustes (`asig-rojo` … `asig-rosa`) que el usuario puede elegir o sustituir por cualquier color; en oscuro cada uno tiene su versión aclarada. En la interfaz siempre llegan como `--tarea-color` y solo se usan como borde, texto de la etiqueta, relleno de la barra de avance, marcas del eje y un lavado del 7–15 % mezclado con transparente. Nunca como fondo sólido bajo texto.
 
+### Jornada laboral
+Marrón (`trabajo`: #7a4f2a en claro, #d7a774 en oscuro, con texto blanco o casi negro encima), elegido porque ninguna asignatura lo usa: el trabajo nunca se confunde con una clase o una entrega. En el Calendario es una franja sólida de 0.7em/700 bajo el número del día («16–20 h», abreviada para que quepa; la hora completa en el `title`); un festivo o vacaciones en un día que se trabajaría es el mismo marco en discontinua con el nombre del festivo. En Hoy y en el panel del día, los turnos usan la pieza de las clases con la etiqueta «Trabajo» en marrón y un lavado del 8 %; el aviso «…: no trabajas» va en marrón 600.
+
 ### Named Rules
 **La Regla del Sello Rojo.** El rojo significa «atrasado o inminente» y nada más. No se usa para decorar, para destacar una sección ni para errores genéricos de interfaz que no sean del archivo.
 

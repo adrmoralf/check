@@ -5,6 +5,7 @@ import { Modal, Notice, setIcon } from "obsidian";
 import type TareasApp from "../main";
 import { AjustesEquipo, Modo, PESTANAS, Pestana, Tema } from "../ajustes";
 import * as backend from "../backend";
+import { enlacesSuscripcion } from "../calendario";
 
 class AjustesModal extends Modal {
   private datos: AjustesEquipo;
@@ -33,13 +34,14 @@ class AjustesModal extends Modal {
     });
     c.createDiv({
       cls: "aj-ayuda",
-      text: "Asignaturas, cuatrimestres, días no lectivos y horario se configuran en el propio archivo (sección «Configuración», al final). Así se sincronizan con Drive y se pueden cambiar con IA.",
+      text: "Asignaturas, cuatrimestres, días no lectivos, horario de clases y horario laboral se configuran en el propio archivo (sección «Configuración», al final). Así se sincronizan con Drive y se pueden cambiar con IA.",
     });
     const abrir = c.createEl("button", { cls: "aj-enlace", text: "Abrir el archivo en el editor" });
     abrir.addEventListener("click", () => void backend.abrirConSistema(this.datos.ruta));
-    if (this.a.erroresConfig.length || this.a.curso.erroresHorario.length || this.a.curso.erroresNoLectivos.length) {
+    const erroresCurso = [...this.a.erroresConfig, ...this.a.curso.erroresHorario, ...this.a.curso.erroresNoLectivos, ...this.a.curso.erroresLaboral];
+    if (erroresCurso.length) {
       const e = c.createDiv({ cls: "aj-errores" });
-      for (const t of [...this.a.erroresConfig, ...this.a.curso.erroresHorario, ...this.a.curso.erroresNoLectivos]) e.createDiv({ text: t });
+      for (const t of erroresCurso) e.createDiv({ text: t });
     }
 
     // Vista
@@ -94,6 +96,7 @@ class AjustesModal extends Modal {
     this.texto(c, "Id del Gist", this.datos.gistId, (v) => (this.datos.gistId = v.trim()));
     this.texto(c, "Archivo del Gist", this.datos.gistArchivo, (v) => (this.datos.gistArchivo = v.trim()));
     this.check(c, "Publicar automáticamente al cambiar algo", this.datos.publicarSolo, (v) => (this.datos.publicarSolo = v));
+    this.suscripciones(c);
 
     // Archivar
     this.titulo(c, "Archivar las terminadas");
@@ -148,9 +151,41 @@ class AjustesModal extends Modal {
     const ok = botones.createEl("button", { cls: "mod-cta", text: "Guardar" });
     ok.addEventListener("click", async () => {
       this.close();
-      await this.a.cambiarEquipo(this.datos);
+      // gistUsuario lo pone la publicación del calendario: se conserva aunque la ventana se abriera antes
+      await this.a.cambiarEquipo({ ...this.datos, gistUsuario: this.a.equipo.gistUsuario });
     });
     botones.createEl("button", { text: "Cancelar" }).addEventListener("click", () => this.close());
+  }
+
+  /**
+   * Enlaces para suscribirse en Google Calendar: tareas, trabajo y clases van en calendarios
+   * separados para que cada uno tenga su color (Google da un color por calendario suscrito).
+   */
+  private suscripciones(c: HTMLElement) {
+    const enlaces = enlacesSuscripcion(this.a);
+    c.createDiv({
+      cls: "aj-ayuda",
+      text: enlaces.length
+        ? "En Google Calendar: «Otros calendarios» → «+» → «Desde URL», una vez por enlace. Después elige el color de cada uno. Google los actualiza cada varias horas."
+        : "Las tareas y el horario (clases y trabajo) se publican en dos calendarios para darles colores distintos en Google. Publica una vez (botón de la nube del raíl) y aquí aparecerán sus enlaces.",
+    });
+    for (const e of enlaces) {
+      const ctrl = this.fila(c, e.nombre);
+      const i = ctrl.createEl("input", { cls: "aj-enlace-url", attr: { type: "text", readonly: "true", spellcheck: "false" } });
+      i.value = e.url;
+      i.addEventListener("focus", () => i.select());
+      const copiar = ctrl.createEl("button", { cls: "pt-icono-boton", attr: { type: "button", "aria-label": `Copiar el enlace de ${e.nombre}`, title: "Copiar" } });
+      setIcon(copiar, "copy");
+      copiar.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(e.url);
+          new Notice(`Enlace de ${e.nombre} copiado.`);
+        } catch {
+          i.focus();
+          i.select();
+        }
+      });
+    }
   }
 
   private titulo(c: HTMLElement, t: string) {

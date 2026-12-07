@@ -32,7 +32,8 @@ Viene pensada para estudiantes (entiende asignaturas, cuatrimestres, exámenes y
 - **Tareas que se repiten** (`↻semanal`, `↻lunes`, `↻2s`…): al marcarlas hechas aparece la siguiente.
 - **Asignaturas, Calendario y Cuatrimestre**: el avance de cada asignatura con sus clases, el mes entero (arrastra una tarea a otro día para cambiarle la fecha) y el cuatrimestre de principio a fin.
 - **Avisos del sistema** (resumen del día y aviso antes de las tareas con hora) y **bandeja** junto al reloj con el número de tareas de hoy.
-- **Google Calendar** (opcional): publica las tareas con fecha como calendario `.ics` en un Gist de GitHub al que te suscribes.
+- **Horario laboral** (opcional): si trabajas, tu jornada sale en el Calendario y en Hoy con su propio color, sin contar festivos ni vacaciones.
+- **Google Calendar** (opcional): publica tus tareas con fecha, tu horario de clases y tu jornada laboral en un Gist de GitHub, como **dos calendarios** (tareas, y clases + trabajo) a los que te suscribes en Google, cada uno con el color que quieras.
 - **Se actualiza sola**: avisa cuando hay versión nueva y se instala con un clic.
 - Tema claro y oscuro, color principal y tamaño de texto a tu gusto.
 
@@ -43,7 +44,7 @@ Viene pensada para estudiantes (entiende asignaturas, cuatrimestres, exámenes y
 | ![Pestaña Hoy con atrasadas, hoy y la línea de próximas entregas](docs/capturas/hoy.png) | ![Ventana de añadir con la frase reconocida resaltada](docs/capturas/anadir.png) |
 | **Hoy**: atrasadas, hoy, mañana y las próximas entregas. | **Añadir**: escribe la frase y Check resalta lo que ha entendido. |
 | ![Calendario del mes con el panel del día](docs/capturas/calendario.png) | ![Asignaturas con su avance y sus clases](docs/capturas/asignaturas.png) |
-| **Calendario**: arrastra una tarea a otro día para moverla. | **Asignaturas**: lo próximo, el avance y las clases de cada una. |
+| **Calendario**: la jornada laboral en marrón; arrastra una tarea a otro día para moverla. | **Asignaturas**: lo próximo, el avance y las clases de cada una. |
 | ![Línea del cuatrimestre semana a semana](docs/capturas/cuatrimestre.png) | ![Inicio en tema claro](docs/capturas/inicio-claro.png) |
 | **Cuatrimestre**: de hoy al fin de exámenes, semana a semana. | **Tema claro**. |
 
@@ -81,6 +82,23 @@ La primera vez, Check te deja **abrir un archivo que ya tengas o crear uno nuevo
 
 Al final del archivo, la sección `## Configuración` guarda en tablas y listas lo que Check sabe de tu curso: las **asignaturas** (etiqueta, nombre, color y cuatrimestre), las fechas de los **cuatrimestres**, los **días no lectivos** y el **horario** de clases. Se edita en el propio archivo, así que viaja con él. Si no lo usas para estudiar, deja solo las etiquetas que quieras y olvídate del resto.
 
+Si trabajas, añade dos secciones más (son opcionales y un archivo nuevo no las trae):
+
+```markdown
+### Horario laboral
+
+- lun-vie 08:00-15:00
+- mar 16:00-19:00 Oficina                      ← una nota opcional al final
+- 2027-07-01..2027-08-31 lun-vie 08:00-14:00   ← jornada de verano: esas fechas manda esta
+
+### Días sin trabajo
+
+- 2027-03-01 Día de Andalucía                  ← los festivos laborales de tu localidad
+- 2027-08-02..2027-08-13 Vacaciones
+```
+
+Los días se escriben sueltos (`lun`), en lista (`lun,mié,vie`) o en rango (`lun-vie`). La jornada sale en el Calendario y en la cabecera de Hoy con su propio color, y los días sin trabajo dicen «no trabajas». Si publicas en Google Calendar, la jornada va en su propio calendario (ver abajo).
+
 Check vuelve a leer el archivo solo si cambia fuera (cada 2 s), comprueba que una línea no ha cambiado antes de tocarla, guarda una **copia local** de la versión anterior antes de cada cambio (las 30 últimas) y cada cambio se puede **deshacer**. Si Drive crea una copia en conflicto («Tareas (1).md»), Check avisa y la junta con el archivo. También entiende la sintaxis del plugin Tasks de Obsidian (📅 ⏫ ✅).
 
 ## Instalar
@@ -93,6 +111,17 @@ En la [última release](https://github.com/adrmoralf/check/releases/latest):
 Al abrir Check, elige o crea tu archivo `.md`. Para tenerlo en varios PC, guárdalo en una carpeta sincronizada (en Ubuntu, Google Drive se monta con *Cuentas en línea* de GNOME o con rclone) y en cada PC elige ese mismo archivo.
 
 **Actualizaciones**: al abrir y cada 6 horas Check mira si hay versión nueva; si la hay, te avisa y con «Actualizar y reiniciar» se descarga, se instala y vuelve a abrirse. Las versiones van firmadas y la app solo instala las firmadas. Se puede desactivar en *Ajustes → Actualizaciones*.
+
+## Google Calendar
+
+Check publica dos archivos `.ics` en un Gist de GitHub tuyo (*Ajustes → Calendario*: un token de GitHub con permiso solo para Gists y el id del Gist):
+
+| Calendario | Archivo | Qué lleva |
+|---|---|---|
+| Tareas | el que elijas (p. ej. `tareas.ics`) | Las tareas pendientes con fecha (con hora si la tienen) |
+| Horario | `horario.ics` | Cada clase (con la asignatura y el aula; sin días no lectivos) y cada turno de la jornada laboral (sin festivos ni vacaciones) |
+
+Van separados porque Google da **un solo color a cada calendario suscrito**: así las tareas tienen un color y el horario otro. Los enlaces para suscribirte salen en *Ajustes → Calendario* después de publicar una vez; en Google: «Otros calendarios» → «+» → «Desde URL», uno por enlace. Google actualiza los calendarios suscritos cada varias horas, no al momento.
 
 ## Privacidad
 

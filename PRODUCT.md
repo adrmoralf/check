@@ -24,6 +24,7 @@ Los datos no están en un servidor ni en una base de datos: son un `.md` legible
 - Uso breve y frecuente: abrir, mirar, marcar, apuntar y cerrar. Atajo global para añadir desde cualquier programa.
 - El archivo se edita también fuera de la app (Drive, Obsidian, IA); la app recarga sola los cambios.
 - Calendario de entregas y exámenes por cuatrimestre; avisos del sistema.
+- Para quien además trabaja: horario laboral y días sin trabajo (festivos, vacaciones) en el mismo archivo; la jornada se ve en el calendario con su propio color y se publica aparte para Google Calendar.
 
 ## Capabilities and Constraints
 

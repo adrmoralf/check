@@ -13,7 +13,8 @@ import * as backend from "./backend";
 import { publicarCalendario } from "./calendario";
 import { TareaIdx, clave } from "./core/consultas";
 import { Clase, Cuatri, NoLectivo, cuatrimestreDe, parsearHorario, parsearNoLectivos } from "./core/curso";
-import { leerConfig, tareasDelDocumento } from "./core/documento";
+import { ConfigDocumento, leerConfig, tareasDelDocumento } from "./core/documento";
+import { Turno, parsearHorarioLaboral } from "./core/trabajo";
 import { ISO } from "./core/fechas";
 import { documentoNuevo } from "./core/plantilla";
 import { abrirAjustes } from "./ui/ajustesModal";
@@ -29,6 +30,10 @@ interface Curso {
   noLectivos: NoLectivo[];
   erroresHorario: string[];
   erroresNoLectivos: string[];
+  /** Jornada laboral y días sin trabajo */
+  turnos: Turno[];
+  sinTrabajo: NoLectivo[];
+  erroresLaboral: string[];
 }
 
 class Almacen {
@@ -311,7 +316,7 @@ export default class TareasApp {
   }
 
   // ---------------------------------------------------------------- ajustes
-  aplicarConfig(cfg: { asignaturas: Asignatura[]; c1: Ajustes["c1"]; c2: Ajustes["c2"]; noLectivos: string; horario: string }) {
+  aplicarConfig(cfg: Omit<ConfigDocumento, "errores">) {
     this.ajustes = {
       ...this.equipo,
       asignaturas: cfg.asignaturas,
@@ -319,11 +324,23 @@ export default class TareasApp {
       c2: cfg.c2,
       noLectivos: cfg.noLectivos,
       horario: cfg.horario,
+      horarioLaboral: cfg.horarioLaboral,
+      sinTrabajo: cfg.sinTrabajo,
       notaTareas: this.equipo.ruta.split(/[\\/]/).pop() ?? "el archivo",
     };
     const h = parsearHorario(cfg.horario);
     const n = parsearNoLectivos(cfg.noLectivos);
-    this.curso = { clases: h.clases, noLectivos: n.dias, erroresHorario: h.errores, erroresNoLectivos: n.errores };
+    const lab = parsearHorarioLaboral(cfg.horarioLaboral);
+    const sin = parsearNoLectivos(cfg.sinTrabajo);
+    this.curso = {
+      clases: h.clases,
+      noLectivos: n.dias,
+      erroresHorario: h.errores,
+      erroresNoLectivos: n.errores,
+      turnos: lab.turnos,
+      sinTrabajo: sin.dias,
+      erroresLaboral: [...lab.errores, ...sin.errores.map((e) => `Días sin trabajo: ${e}`)],
+    };
   }
 
   async guardarEquipo() {

@@ -8,7 +8,7 @@ import { clasesDelDia, noLectivoDe, periodoDe } from "../../core/curso";
 import { tipoDe } from "../../core/entregas";
 import { ISO, diasEntre, fechaCorta, fechaLarga, lunesDe, sumarDias } from "../../core/fechas";
 import { cabeceraTabla, grupo, fila, pastillaTag } from "../fila";
-import { cabeceraDoc, listaClases, titulo } from "../comun";
+import { cabeceraDoc, jornadaDelDia, listaClases, titulo } from "../comun";
 
 /** «1.er cuatrimestre · semana 8 de 19», o null fuera del curso. */
 export function datoCurso(p: PanelTareasPlugin, hoy: ISO): string | null {
@@ -39,6 +39,8 @@ export function pintarHoy(ctx: Contexto, el: HTMLElement) {
     else if (clases.length) listaClases(p, der, clases, hoy);
     else der.createDiv({ cls: "hoja-dato-suave", text: "Hoy no hay clase" });
   }
+  // La jornada laboral, con su color (si hay horario laboral en el archivo)
+  jornadaDelDia(p, der, hoy);
 
   const cuerpo = el.createDiv({ cls: "hoy" });
   const principal = cuerpo.createDiv({ cls: "hoy-principal" });
