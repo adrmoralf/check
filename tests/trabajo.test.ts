@@ -51,7 +51,8 @@ describe("horario laboral", () => {
     const ics = generarIcsHorario(turnosEntre("2026-12-14", 2, turnos, SIN), [], () => undefined, new Date(Date.UTC(2026, 11, 7)));
     expect(ics).toContain("X-WR-CALNAME:Horario");
     expect((ics.match(/BEGIN:VEVENT/g) ?? []).length).toBe(3); // lunes 1 turno, martes 2
-    expect(ics).toContain("SUMMARY:Trabajo · Oficina");
+    expect(ics).toContain("SUMMARY:Oficina"); // la nota es el nombre del evento
+    expect(ics).toContain("SUMMARY:Trabajo"); // sin nota
     const inicio = new Date(2026, 11, 14, 8, 0).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     expect(ics).toContain(`DTSTART:${inicio}`);
   });

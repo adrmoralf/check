@@ -88,7 +88,7 @@ Si trabajas, añade dos secciones más (son opcionales y un archivo nuevo no las
 ### Horario laboral
 
 - lun-vie 08:00-15:00
-- mar 16:00-19:00 Oficina                      ← una nota opcional al final
+- mar 16:00-19:00 Oficina                      ← nota opcional: el nombre del evento en Google
 - 2027-07-01..2027-08-31 lun-vie 08:00-14:00   ← jornada de verano: esas fechas manda esta
 
 ### Días sin trabajo

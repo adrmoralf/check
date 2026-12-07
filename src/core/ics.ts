@@ -122,7 +122,7 @@ export function generarIcsHorario(
   ahora = new Date(),
 ): string {
   const eventos: EventoConHora[] = [
-    ...turnos.map(({ fecha, turno }) => ({ id: "trabajo", fecha, inicio: turno.inicio, fin: turno.fin, titulo: turno.nota ? `Trabajo · ${turno.nota}` : "Trabajo" })),
+    ...turnos.map(({ fecha, turno }) => ({ id: "trabajo", fecha, inicio: turno.inicio, fin: turno.fin, titulo: turno.nota || "Trabajo" })),
     ...clases.map(({ fecha, clase }) => ({
       id: `clase-${clase.tag.toLowerCase()}`,
       fecha,
