@@ -691,7 +691,9 @@ body.theme-dark .marca-examen:hover { background: color-mix(in srgb, var(--tarea
 .rapida .modal-content { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 14px; }
 .rapida .modal-close-button { top: 12px; right: 12px; }
 .rapida-nombre { position: relative; margin-right: 34px; }
-.rapida-input, .rapida-resalte {
+/* El texto se ve en el resalte y el cursor está en el input: tienen que medir igual. Con
+   .rapida-nombre delante, gana a la regla general de input[type="text"] (que lo achicaba). */
+.rapida-nombre .rapida-input, .rapida-nombre .rapida-resalte {
   font-family: var(--fuente);
   font-size: 1.25em;
   font-weight: 650;
