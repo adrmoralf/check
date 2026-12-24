@@ -11,7 +11,7 @@ import { Acciones } from "./acciones";
 import { Ajustes, AjustesEquipo, Asignatura, CURSO_INICIAL, EQUIPO_INICIAL, colorCss } from "./ajustes";
 import * as backend from "./backend";
 import { publicarCalendario } from "./calendario";
-import { TareaIdx, clave } from "./core/consultas";
+import { RecienMarcadas, TareaIdx, clave } from "./core/consultas";
 import { Clase, Cuatri, NoLectivo, cuatrimestreDe, parsearHorario, parsearNoLectivos } from "./core/curso";
 import { ConfigDocumento, leerConfig, tareasDelDocumento } from "./core/documento";
 import { Turno, parsearHorarioLaboral } from "./core/trabajo";
@@ -62,6 +62,7 @@ export default class TareasApp {
   private estado!: HTMLElement;
   private raiz: HTMLElement;
   private temporizadorIcs: number | undefined;
+  recienMarcadas = new RecienMarcadas();
   avisos = new Avisos(this);
   actualizador = new Actualizador(this);
   private vueltas = 0;
@@ -117,6 +118,11 @@ export default class TareasApp {
     this.avisos.iniciar();
     void actualizarBandeja(this.almacen.todas);
     await backend.escuchar("nueva-tarea", () => new ModalAnadir(this).open());
+    // Cerrar la ventana la deja en la bandeja: al volver, las marcadas ya no están en su sitio
+    await backend.escuchar("ventana-oculta", () => {
+      this.recienMarcadas.vaciar();
+      this.panel?.pintar();
+    });
     if (this.equipo.archivarSolo) {
       const n = await this.acciones.archivar(this.equipo.archivarDias, false).catch(() => 0);
       if (n) this.ponerEstado(`${n} tarea${n === 1 ? "" : "s"} terminada${n === 1 ? "" : "s"} archivada${n === 1 ? "" : "s"}`);

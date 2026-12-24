@@ -340,6 +340,32 @@ input[type="checkbox"] { accent-color: var(--interactive-accent); width: 16px; h
   to { transform: rotate(-4deg) scale(1); opacity: 0.92; filter: blur(0); }
 }
 
+/* Animaciones con gracia (ui/animaciones): el golpe fuerte del sello, el tachado que se dibuja,
+   los papelitos de la perforadora, el sello gigante de los hitos y la tarea que se tira */
+.sello-golpe-fuerte { animation: sello-golpe-fuerte 340ms both; }
+@keyframes sello-golpe-fuerte {
+  from { transform: rotate(-18deg) scale(2.3); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  45% { transform: rotate(-3deg) scale(0.86); opacity: 1; }
+  72% { transform: rotate(-6deg) scale(1.08); }
+  to { transform: rotate(-4deg) scale(1); opacity: 0.92; }
+}
+.registro-hecha.recien-hecha .registro-desc, .registro-hecha.recien-hecha .registro-sub-desc { text-decoration: none; }
+.registro-hecha.recien-hecha .registro-desc > span:first-child, .registro-hecha.recien-hecha .registro-sub-desc > span {
+  background: linear-gradient(currentColor, currentColor) 0 55% / 100% 1.5px no-repeat;
+  animation: tachar 320ms 80ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes tachar { from { background-size: 0 1.5px; } }
+.recien-clavada { transform-origin: 24px 0; animation: recien-clavada 1.4s ease-out; }
+@keyframes recien-clavada { from { background: color-mix(in srgb, var(--tarea-color) 16%, transparent); } }
+.capa-animacion { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
+.papelito { position: absolute; width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--tinta) 35%, transparent); }
+.papelito-tira { width: 4px; height: 10px; border-radius: 1px; }
+.sello-gigante { position: absolute; transform: translate(-50%, -50%) rotate(-6deg); padding: 14px 28px 12px; border: 5px double var(--sello-azul); border-radius: 6px; background: color-mix(in srgb, var(--papel) 94%, transparent); color: var(--sello-azul); text-align: center; }
+.sello-gigante-texto { font-size: 2.6em; font-weight: 850; letter-spacing: 0.1em; line-height: 1.1; white-space: nowrap; }
+.sello-gigante-pie { margin-top: 4px; font-size: 0.95em; font-weight: 650; }
+.panel-tareas:not(.pt-ancho) .registro-dias .sello { padding: 1px 3px 0; border-width: 1.5px; font-size: 0.56em; letter-spacing: 0.02em; }
+.papel-tirado.panel-tareas { position: absolute; display: block; padding: 0; margin: 0; overflow: hidden; border: 1px solid var(--tinta-3); background: var(--blanco); }
+
 /* Notas */
 .notas { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--filete); border-radius: var(--radio); background: var(--blanco); font-size: 0.88em; color: var(--tinta-2); cursor: default; }
 .nota { overflow-wrap: break-word; word-break: normal; line-height: 1.45; }
@@ -514,6 +540,7 @@ body.theme-dark .marca-examen:hover { background: color-mix(in srgb, var(--tarea
 .cal-detalle-trabajo { justify-content: flex-start; margin-bottom: 10px; }
 .cal-marcas { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cal-marca { padding: 1px 5px; border-radius: 1px; font-size: 0.74em; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--tarea-color) 15%, transparent); color: var(--tinta); }
+.cal-marca-hecha { color: var(--tinta-3); text-decoration: line-through; }
 .cal-marca-imp { font-weight: 750; box-shadow: inset 0 0 0 1px var(--tarea-color); }
 .cal-mas { font-size: 0.72em; color: var(--tinta-2); padding-left: 5px; }
 .cal-detalle .seccion { justify-content: space-between; font-size: 0.8em; letter-spacing: 0.08em; }

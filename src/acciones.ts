@@ -7,6 +7,7 @@ import * as backend from "./backend";
 import { archivar } from "./core/archivo";
 import { TareaIdx, notasDe } from "./core/consultas";
 import { ISO, fechaCorta, hoyISO } from "./core/fechas";
+import { animarHecha, animarNueva, animarReabierta, fraseHecha, prepararEliminada } from "./ui/animaciones";
 import { ResultadoFusion, fusionar } from "./core/fusion";
 import { insertarEnSeccion, insertarSubtarea, moverBloque } from "./core/insertar";
 import { NuevaTarea, alternarHecha, cambiarFecha, cambiarPrioridad, lineaSiguiente, parsearTarea, reescribirLinea } from "./core/tarea";
@@ -75,13 +76,19 @@ export class Acciones {
   async alternar(t: TareaIdx) {
     const hoy = hoyISO();
     let siguiente: string | null = null;
+    // Antes de guardar, que repinta: la tarea se queda en su sitio hasta cambiar de pestaña
+    if (!t.hecha) this.a.recienMarcadas.marcar(t, hoy);
     const c = await this.cambiar(t, 1, ([l]) => {
       const hecha = alternarHecha(l, hoy);
       siguiente = !t.hecha && !t.cancelada ? lineaSiguiente(l, hoy) : null;
       return siguiente ? [siguiente, hecha] : [hecha];
     });
     const proxima = siguiente ? parsearTarea(siguiente)?.fecha : null;
-    this.avisoDeshacer(t.hecha ? "Tarea reabierta." : `Hecha: ${t.descripcion}${proxima ? ` · la próxima, el ${fechaCorta(proxima)}` : ""}`, c);
+    if (!c) return;
+    this.avisoDeshacer(t.hecha ? "Tarea reabierta." : `Hecha: ${t.descripcion}${proxima ? ` · la próxima, el ${fechaCorta(proxima)}` : fraseHecha(this.a)}`, c);
+    // Con repetición, la siguiente ocupa su línea y ella baja una
+    if (t.hecha) animarReabierta(this.a, t.linea);
+    else animarHecha(this.a, t, t.linea + (siguiente ? 1 : 0), hoy);
   }
 
   async moverA(t: TareaIdx, fecha: ISO | null) {
@@ -167,7 +174,9 @@ export class Acciones {
     const base = anchoSangria(t.texto);
     let n = 1;
     while (t.linea + n < ls.length && ls[t.linea + n].trim() !== "" && anchoSangria(ls[t.linea + n]) > base) n++;
+    const tirar = prepararEliminada(this.a, t.linea);
     const c = await this.cambiar(t, n, () => []);
+    if (c) tirar();
     this.avisoDeshacer(n > 1 ? `Tarea y ${n - 1} subtarea(s) eliminadas.` : "Tarea eliminada.", c);
   }
 
@@ -190,6 +199,7 @@ export class Acciones {
       r = { contenido: ls.join(eol), linea: r.linea };
     }
     await this.a.guardar(r.contenido);
+    animarNueva(this.a, r.linea);
     return r.linea;
   }
 }

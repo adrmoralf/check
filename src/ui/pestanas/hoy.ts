@@ -22,11 +22,12 @@ export function datoCurso(p: PanelTareasPlugin, hoy: ISO): string | null {
 
 export function pintarHoy(ctx: Contexto, el: HTMLElement) {
   const { p, hoy, tareas, todas } = ctx;
-  const r = resumen(tareas, hoy);
+  const r = resumen(tareas, hoy, ctx.visible);
   const o = { hoy, todas };
   const manana = sumarDias(hoy, 1);
-  const deManana = ordenar(tareas.filter((t) => pendiente(t) && t.fecha === manana));
-  const hechasHoy = tareas.filter((t) => t.hecha && t.hechaEl === hoy);
+  const deManana = ordenar(tareas.filter((t) => ctx.visible(t) && t.fecha === manana));
+  // Las que se acaban de marcar siguen en su grupo hasta cambiar de pestaña
+  const hechasHoy = tareas.filter((t) => t.hecha && t.hechaEl === hoy && !ctx.visible(t));
 
   // Cabecera de documento
   const fecha = fechaLarga(hoy);
@@ -49,7 +50,7 @@ export function pintarHoy(ctx: Contexto, el: HTMLElement) {
 
   const bloque = (nombre: string, ts: TareaIdx[], vacio?: string) => {
     if (!ts.length && !vacio) return;
-    const g = grupo(tabla, nombre, ts.length || undefined);
+    const g = grupo(tabla, nombre, ts.filter((t) => !t.hecha).length || (nombre === "Hechas hoy" ? ts.length : undefined));
     if (!ts.length) g.createDiv({ cls: "tabla-vacia", text: vacio });
     for (const t of ts) fila(p, g, t, o);
   };
@@ -59,10 +60,10 @@ export function pintarHoy(ctx: Contexto, el: HTMLElement) {
   bloque("Hechas hoy", hechasHoy);
 
   if (r.sinFecha.length) {
-    const det = principal.createEl("details", { cls: "desplegable" });
+    const det = principal.createEl("details", { cls: "desplegable", attr: { "data-clave": "sin-fecha" } });
     const s = det.createEl("summary");
     s.createSpan({ text: "Sin fecha" });
-    s.createSpan({ cls: "grupo-n", text: String(r.sinFecha.length) });
+    s.createSpan({ cls: "grupo-n", text: String(r.sinFecha.filter(pendiente).length) });
     const t2 = det.createDiv({ cls: "tabla", attr: { role: "table" } });
     for (const t of r.sinFecha) fila(p, t2, t, o);
   }

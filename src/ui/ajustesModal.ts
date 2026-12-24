@@ -52,6 +52,7 @@ class AjustesModal extends Modal {
     this.select(c, "Qué cuenta como importante", [["4", "Alta o más"], ["5", "Solo máxima"], ["3", "Media o más"]], String(this.datos.prioridadImportante), (v) => (this.datos.prioridadImportante = Number(v)));
     this.check(c, "Clases de hoy en la cabecera", this.datos.mostrarClases, (v) => (this.datos.mostrarClases = v));
     this.check(c, "Cuenta atrás de lo importante", this.datos.mostrarCuentaAtras, (v) => (this.datos.mostrarCuentaAtras = v));
+    this.check(c, "Animaciones divertidas (sellos, papelitos y frases al completar tareas)", this.datos.animaciones, (v) => (this.datos.animaciones = v));
     this.colores(c);
     this.select(c, "Tamaño del texto", [13, 14, 15, 16, 17, 18, 20].map((n) => [String(n), n === 15 ? "15 (normal)" : String(n)]), String(this.datos.tamTexto), (v) => {
       this.datos.tamTexto = Number(v);

@@ -152,6 +152,8 @@ export class Notice {
 
   constructor(mensaje: string | DocumentFragment, duracion = 5000) {
     const zona = document.querySelector<HTMLElement>(".notice-container") ?? document.body.createDiv({ cls: "notice-container" });
+    // Como mucho cuatro a la vez: al marcar muchas seguidas no tapan la hoja
+    while (zona.children.length >= 4) zona.firstElementChild!.remove();
     this.el = zona.createDiv({ cls: "notice" });
     if (typeof mensaje === "string") this.el.setText(mensaje);
     else this.el.appendChild(mensaje);

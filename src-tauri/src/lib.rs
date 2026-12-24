@@ -245,6 +245,7 @@ pub fn run() {
                 if w.state::<Estado>().cerrar_a_bandeja.load(Ordering::Relaxed) {
                     api.prevent_close();
                     let _ = w.hide();
+                    let _ = w.emit("ventana-oculta", ());
                 }
             }
         })

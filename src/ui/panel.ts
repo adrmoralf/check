@@ -8,6 +8,7 @@ import { Filtro, TareaIdx, filtrar, pendiente, resumen } from "../core/consultas
 import { ISO, fechaCorta, hoyISO, primeroDeMes } from "../core/fechas";
 import { parsearRapido } from "../core/rapido";
 import { TIPOS, construirLinea, describirRegla } from "../core/tarea";
+import { animarCuenta } from "./animaciones";
 import { ModalAnadir } from "./modales";
 import { pintarHoy } from "./pestanas/hoy";
 import { pintarInicio } from "./pestanas/inicio";
@@ -31,6 +32,8 @@ export interface Contexto {
   tareas: TareaIdx[];
   /** Todas las tareas (para contar subtareas aunque el filtro las oculte) */
   todas: TareaIdx[];
+  /** Lo que se ve como pendiente: las pendientes y las marcadas sin haber cambiado de pestaña */
+  visible: (t: TareaIdx) => boolean;
   /** Cabecera de documento de la pestaña: título y datos a la derecha */
   cabecera: HTMLElement;
 }
@@ -43,6 +46,9 @@ export class Panel {
   /** Mes que enseña el calendario y día seleccionado */
   mes: ISO;
   diaSeleccionado: ISO;
+
+  /** Avance de cada asignatura la última vez que se pintó, para animar la barra desde ahí */
+  avances = new Map<string, number>();
 
   private raiz: HTMLElement;
   private cabecera!: HTMLElement;
@@ -172,6 +178,7 @@ export class Panel {
   }
 
   irA(pestana: Pestana) {
+    if (pestana !== this.pestana) this.p.recienMarcadas.vaciar();
     this.pestana = pestana;
     this.pintar();
   }
@@ -184,7 +191,9 @@ export class Panel {
       boton.setAttr("aria-selected", String(id === this.pestana));
       if (id === "hoy") {
         const n = r.atrasadas.length + r.hoy.length;
+        const antes = cuenta.textContent;
         cuenta.setText(n ? String(n) : "");
+        if (antes && n && antes !== String(n)) animarCuenta(this.p, cuenta);
         cuenta.toggleClass("rail-cuenta-roja", r.atrasadas.length > 0);
       }
     }
@@ -225,6 +234,8 @@ export class Panel {
 
   pintarContenido() {
     const scroll = this.contenido.scrollTop;
+    // Los desplegables abiertos siguen abiertos al repintar (si no, marcar una tarea los cerraría)
+    const abiertos = new Set([...this.contenido.querySelectorAll<HTMLElement>("details[open][data-clave]")].map((d) => d.dataset.clave));
     this.contenido.empty();
     this.cabecera.empty();
     this.pintarFiltroActivo();
@@ -238,6 +249,7 @@ export class Panel {
       hoy: hoyISO(),
       tareas: filtrar(this.p.almacen.todas, this.filtro),
       todas: this.p.almacen.todas,
+      visible: (t) => pendiente(t) || this.p.recienMarcadas.tiene(t),
       cabecera: this.cabecera,
     };
     const el = this.contenido.createDiv({ cls: `vista vista-${this.pestana}` });
@@ -248,6 +260,7 @@ export class Panel {
       case "calendario": pintarCalendario(ctx, el); break;
       case "cuatrimestre": pintarCuatrimestre(ctx, el); break;
     }
+    for (const d of this.contenido.querySelectorAll<HTMLDetailsElement>("details[data-clave]")) if (abiertos.has(d.dataset.clave)) d.open = true;
     this.contenido.scrollTop = scroll;
   }
 

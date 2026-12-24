@@ -3,7 +3,7 @@
 
 import { setIcon } from "obsidian";
 import { Contexto } from "../panel";
-import { ordenar, pendiente } from "../../core/consultas";
+import { ordenar } from "../../core/consultas";
 import { clasesDelDia, noLectivoDe } from "../../core/curso";
 import { MESES_LARGOS, fechaLarga, lunesDe, primeroDeMes, sumarDias, sumarMeses } from "../../core/fechas";
 import { lista, zonaSoltar } from "../fila";
@@ -41,7 +41,7 @@ export function pintarCalendario(ctx: Contexto, el: HTMLElement) {
     panel.pintarContenido();
   });
 
-  const pend = ordenar(tareas.filter(pendiente));
+  const pend = ordenar(tareas.filter(ctx.visible));
   const porFecha = new Map<string, typeof pend>();
   for (const t of pend) if (t.fecha) porFecha.set(t.fecha, [...(porFecha.get(t.fecha) ?? []), t]);
 
@@ -58,7 +58,7 @@ export function pintarCalendario(ctx: Contexto, el: HTMLElement) {
     if (dia.slice(0, 7) !== mes) celda.addClass("cal-fuera");
     if (dia === hoy) celda.addClass("cal-hoy");
     if (dia === panel.diaSeleccionado) celda.addClass("is-selected");
-    if (dia < hoy && ts.length) celda.addClass("cal-atrasado");
+    if (dia < hoy && ts.some((t) => !t.hecha)) celda.addClass("cal-atrasado");
     const noLectivo = noLectivoDe(dia, p.curso.noLectivos);
     if (noLectivo) celda.addClass("cal-nolectivo");
 
@@ -78,6 +78,7 @@ export function pintarCalendario(ctx: Contexto, el: HTMLElement) {
     for (const t of ts.slice(0, MAX_MARCAS)) {
       const mk = marcas.createDiv({ cls: "cal-marca", text: t.descripcion });
       mk.style.setProperty("--tarea-color", p.color(t.tags[0]));
+      if (t.hecha) mk.addClass("cal-marca-hecha");
       if (t.prioridad >= p.ajustes.prioridadImportante) mk.addClass("cal-marca-imp");
     }
     if (ts.length > MAX_MARCAS) marcas.createDiv({ cls: "cal-mas", text: `y ${ts.length - MAX_MARCAS} más` });

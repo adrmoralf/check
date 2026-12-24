@@ -1,13 +1,15 @@
 // Pestaña Asignaturas: registro con una fila por asignatura del cuatrimestre en curso (pendientes,
-// próxima entrega, avance y horario); cada fila se despliega con sus tareas. Las demás, aparte.
+// próxima entrega, avance y horario); cada fila se despliega con sus tareas pendientes y, debajo, las
+// completadas. Las demás asignaturas, aparte.
 
 import { setIcon } from "obsidian";
 import { Contexto } from "../panel";
 import { Asignatura } from "../../ajustes";
-import { importantes, ordenar, pendiente, progresoPorTag } from "../../core/consultas";
+import { completadas, importantes, ordenar, pendiente, progresoPorTag } from "../../core/consultas";
 import { DIAS_CORTOS, diasEntre, fechaCorta } from "../../core/fechas";
-import { lista, pastillaTag } from "../fila";
+import { fila, grupo, lista, pastillaTag } from "../fila";
 import { barra, cabeceraDoc, titulo } from "../comun";
+import { animarAvance } from "../animaciones";
 import { ModalAnadir } from "../modales";
 import { datoCurso } from "./hoy";
 
@@ -33,7 +35,7 @@ export function pintarAsignaturas(ctx: Contexto, el: HTMLElement) {
 
   const filaAsig = (padre: HTMLElement, a: Asignatura) => {
     const pr = progreso.get(a.tag) ?? { hechas: 0, total: 0, pendientes: 0, proxima: null };
-    const det = padre.createEl("details", { cls: "asig" });
+    const det = padre.createEl("details", { cls: "asig", attr: { "data-clave": `asig-${a.tag}` } });
     det.style.setProperty("--tarea-color", p.color(a.tag));
     const s = det.createEl("summary", { cls: "asig-fila" });
 
@@ -53,7 +55,10 @@ export function pintarAsignaturas(ctx: Contexto, el: HTMLElement) {
     else prox.createSpan({ cls: "asig-suave", text: "—" });
 
     const av = s.createSpan({ cls: "asig-avance" });
-    barra(av, pr.total ? pr.hechas / pr.total : 0, p.color(a.tag));
+    const avance = pr.total ? pr.hechas / pr.total : 0;
+    const relleno = barra(av, avance, p.color(a.tag)).querySelector<HTMLElement>(".barra-avance-relleno");
+    animarAvance(p, relleno, ctx.panel.avances.get(a.tag) ?? avance, avance);
+    ctx.panel.avances.set(a.tag, avance);
     av.createSpan({ text: `${pr.hechas}/${pr.total}` });
 
     const clases = p.curso.clases.filter((cl) => cl.tag === a.tag);
@@ -71,9 +76,15 @@ export function pintarAsignaturas(ctx: Contexto, el: HTMLElement) {
       new ModalAnadir(p, { tag: a.tag }).open();
     });
 
-    const pend = ordenar(tareas.filter((t) => pendiente(t) && t.tags.includes(a.tag)));
+    const suyas = tareas.filter((t) => t.tags.includes(a.tag));
+    const pend = ordenar(suyas.filter(ctx.visible));
+    const hechas = completadas(suyas.filter((t) => !ctx.visible(t)), hoy);
     const dentro = det.createDiv({ cls: "asig-tareas" });
-    lista(p, dentro, pend, { hoy, todas }, "No tiene tareas pendientes.");
+    const tabla = lista(p, dentro, pend, { hoy, todas }, "No tiene tareas pendientes.");
+    if (hechas.length) {
+      const g = grupo(tabla, "Completadas", hechas.length);
+      for (const t of hechas) fila(p, g, t, { hoy, todas });
+    }
   };
 
   if (actuales.length) registro(el, actuales);
@@ -88,7 +99,7 @@ export function pintarAsignaturas(ctx: Contexto, el: HTMLElement) {
   }
 
   if (otras.length) {
-    const det = el.createEl("details", { cls: "desplegable" });
+    const det = el.createEl("details", { cls: "desplegable", attr: { "data-clave": "otras" } });
     const sum = det.createEl("summary");
     sum.createSpan({ text: "Otras asignaturas" });
     sum.createSpan({ cls: "grupo-n", text: String(otras.length) });

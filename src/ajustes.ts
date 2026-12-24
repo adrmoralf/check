@@ -47,6 +47,8 @@ export interface AjustesEquipo {
   /** Color principal ("" = el de siempre) y tamaño del texto en px */
   acento: string;
   tamTexto: number;
+  /** Animaciones con gracia al completar, añadir y eliminar tareas (ver ui/animaciones) */
+  animaciones: boolean;
   /** Buscar versiones nuevas de Check al abrir y cada 6 horas */
   buscarActualizaciones: boolean;
 }
@@ -105,6 +107,7 @@ export const EQUIPO_INICIAL: AjustesEquipo = {
   archivarSolo: false,
   acento: "",
   tamTexto: 15,
+  animaciones: true,
   buscarActualizaciones: true,
 };
 

@@ -68,6 +68,32 @@ export const pendiente = (t: Tarea) => !t.hecha && !t.cancelada && !examenPasado
 /** Hecha a mano o, si es un examen, porque su fecha ya pasó. */
 export const terminada = (t: Tarea, hoy: ISO = hoyISO()) => t.hecha || examenPasado(t, hoy);
 
+/** Identidad de una tarea marcada: no depende de la línea, que cambia al editar el archivo. */
+const claveMarcada = (t: Tarea, dia: ISO | null) => [t.descripcion, t.tags.join(","), t.fecha, t.hora, dia].join("|");
+
+/**
+ * Tareas marcadas como hechas mientras se está en una pestaña: siguen en su sitio, tachadas, hasta
+ * que se cambia de pestaña o se cierra la ventana (entonces se llama a `vaciar`).
+ */
+export class RecienMarcadas {
+  private claves = new Set<string>();
+  marcar(t: Tarea, hoy: ISO) {
+    this.claves.add(claveMarcada(t, hoy));
+  }
+  tiene(t: Tarea): boolean {
+    return t.hecha && this.claves.has(claveMarcada(t, t.hechaEl));
+  }
+  vaciar() {
+    this.claves.clear();
+  }
+}
+
+/** Terminadas, de la más reciente a la más antigua (un examen pasado cuenta el día del examen). */
+export function completadas(ts: TareaIdx[], hoy: ISO): TareaIdx[] {
+  const dia = (t: TareaIdx) => t.hechaEl ?? t.fecha ?? "";
+  return ts.filter((t) => !t.cancelada && terminada(t, hoy)).sort((a, b) => dia(b).localeCompare(dia(a)) || a.descripcion.localeCompare(b.descripcion));
+}
+
 export function ordenar<T extends Tarea>(ts: T[]): T[] {
   return [...ts].sort((a, b) => {
     if (a.fecha && b.fecha && a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
@@ -101,8 +127,9 @@ export interface Resumen {
   sinFecha: TareaIdx[];
 }
 
-export function resumen(ts: TareaIdx[], hoy: ISO): Resumen {
-  const pend = ordenar(ts.filter(pendiente));
+/** `ver` decide qué tareas entran: las pendientes o, en pantalla, también las recién marcadas. */
+export function resumen(ts: TareaIdx[], hoy: ISO, ver: (t: TareaIdx) => boolean = pendiente): Resumen {
+  const pend = ordenar(ts.filter(ver));
   return {
     atrasadas: pend.filter((t) => t.fecha !== null && t.fecha < hoy),
     hoy: pend.filter((t) => t.fecha === hoy),

@@ -22,10 +22,6 @@ export interface OpcionesFila {
   bajoSuPadre?: boolean;
 }
 
-// El golpe del sello: la tarea recién marcada se estampa al repintarse (la fila es nueva tras guardar)
-let recienSellada: { k: string; t: number } | null = null;
-const identidad = (t: { descripcion: string; tags: string[] }) => `${t.descripcion}|${t.tags.join(",")}`;
-
 /** Etiqueta de asignatura: recuadro con borde en su color. */
 export function pastillaTag(p: PanelTareasPlugin, el: HTMLElement, tag: string): HTMLElement {
   const s = el.createSpan({ cls: "etiqueta-asig", text: tag });
@@ -66,7 +62,7 @@ function icono(el: HTMLElement, nombre: string, texto: string, etiqueta?: string
 }
 
 export function fila(p: PanelTareasPlugin, el: HTMLElement, t: TareaIdx, o: OpcionesFila): HTMLElement {
-  const f = el.createDiv({ cls: "fila", attr: { tabindex: "0", draggable: "true", role: "row" } });
+  const f = el.createDiv({ cls: "fila", attr: { tabindex: "0", draggable: "true", role: "row", "data-linea": String(t.linea) } });
   f.style.setProperty("--tarea-color", p.color(t.tags[0]));
   // Un examen que ya pasó se da por hecho aunque no se haya marcado
   const pasado = examenPasado(t, o.hoy);
@@ -85,7 +81,6 @@ export function fila(p: PanelTareasPlugin, el: HTMLElement, t: TareaIdx, o: Opci
   if (hecha) setIcon(check, "check");
   check.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!t.hecha) recienSellada = { k: identidad(t), t: Date.now() };
     check.addClass("casilla-pulsada");
     void p.acciones.alternar(t);
   });
@@ -129,13 +124,8 @@ export function fila(p: PanelTareasPlugin, el: HTMLElement, t: TareaIdx, o: Opci
   // Plazo o sello
   const col = f.createSpan({ cls: "col-plazo" });
   if (pasado) sello(col, "HECHO", "azul").setAttr("title", "El examen ya pasó: cuenta como hecho sin marcarlo");
-  else if (t.hecha) {
-    const s = sello(col, "HECHO", "azul");
-    if (recienSellada && recienSellada.k === identidad(t) && Date.now() - recienSellada.t < 4000) {
-      s.addClass("sello-golpe");
-      recienSellada = null;
-    }
-  } else if (t.cancelada) sello(col, "ANULADA", "gris");
+  else if (t.hecha) sello(col, "HECHO", "azul");
+  else if (t.cancelada) sello(col, "ANULADA", "gris");
   else if (atrasada) {
     sello(col, "ATRASADA", "rojo");
     col.createSpan({ cls: "plazo-nota", text: plazo(t.fecha!, o.hoy) });
@@ -154,7 +144,6 @@ export function fila(p: PanelTareasPlugin, el: HTMLElement, t: TareaIdx, o: Opci
     if (e.key === "Enter") void p.abrirTarea(t);
     if (e.key === " ") {
       e.preventDefault();
-      if (!t.hecha) recienSellada = { k: identidad(t), t: Date.now() };
       void p.acciones.alternar(t);
     }
   });

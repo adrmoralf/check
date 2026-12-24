@@ -35,6 +35,7 @@ Viene pensada para estudiantes (entiende asignaturas, cuatrimestres, exámenes y
 - **Horario laboral** (opcional): si trabajas, tu jornada sale en el Calendario y en Hoy con su propio color, sin contar festivos ni vacaciones.
 - **Google Calendar** (opcional): publica tus tareas con fecha, tu horario de clases y tu jornada laboral en un Gist de GitHub, como **dos calendarios** (tareas, y clases + trabajo) a los que te suscribes en Google, cada uno con el color que quieras.
 - **Se actualiza sola**: avisa cuando hay versión nueva y se instala con un clic.
+- **Con un poco de gracia**: al completar una tarea cae el sello, saltan papelitos y, si cierras el día o una asignatura, sello gigante. Se puede apagar en Ajustes.
 - Tema claro y oscuro, color principal y tamaño de texto a tu gusto.
 
 ## Capturas

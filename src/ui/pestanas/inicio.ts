@@ -10,7 +10,7 @@ import { TareaIdx, clave, ordenar, pendiente, subtareas } from "../../core/consu
 import { periodoDe } from "../../core/curso";
 import { TipoEntrega, tipoDe } from "../../core/entregas";
 import { ISO, diasEntre, fechaCorta, lunesDe, sumarDias } from "../../core/fechas";
-import { fechaColumna, pastillaTag } from "../fila";
+import { fechaColumna, pastillaTag, sello } from "../fila";
 import { cabeceraDoc, titulo } from "../comun";
 import { datoCurso } from "./hoy";
 
@@ -30,14 +30,16 @@ export function pintarInicio(ctx: Contexto, el: HTMLElement) {
   const per = cuatri ? periodoDe(cuatri, p.ajustes.c1, p.ajustes.c2) : null;
   const hasta: ISO | null = per?.finExamenes ?? null;
 
-  const todos = ordenar(tareas.filter((t) => pendiente(t) && t.fecha && (!hasta || t.fecha <= hasta)))
+  const todos = ordenar(tareas.filter((t) => ctx.visible(t) && t.fecha && (!hasta || t.fecha <= hasta)))
     .map((t) => ({ t, tipo: tipoDe(t, p.ajustes.prioridadImportante) }))
     .filter((x): x is Item => x.tipo !== null);
   // Una subtarea cuya tarea principal también sale aquí va debajo de ella, no suelta
   const visibles = new Set(todos.map((x) => clave(x.t)));
   const items = todos.filter((x) => x.t.padre === null || !visibles.has(clave({ path: x.t.path, linea: x.t.padre })));
   const futuras = items.filter((x) => x.t.fecha! >= hoy);
-  const n = (tipo: TipoEntrega) => futuras.filter((x) => x.tipo === tipo).length;
+  // Las recién marcadas siguen en su fila, pero ya no cuentan
+  const porHacer = futuras.filter((x) => pendiente(x.t));
+  const n = (tipo: TipoEntrega) => porHacer.filter((x) => x.tipo === tipo).length;
 
   const cuenta = [`${n("examen")} exámenes`, `${n("entrega")} entregas`];
   if (n("practica")) cuenta.push(`${n("practica")} prácticas`);
@@ -60,7 +62,7 @@ export function pintarInicio(ctx: Contexto, el: HTMLElement) {
   const grupos = new Map<ISO, HTMLElement>();
   const cuerpo = el.createDiv({ cls: "inicio" });
   const principal = cuerpo.createDiv({ cls: "inicio-principal" });
-  tiraSemanas(ctx, cuerpo.createEl("aside", { cls: "inicio-lado" }), semanas, futuras, per, grupos);
+  tiraSemanas(ctx, cuerpo.createEl("aside", { cls: "inicio-lado" }), semanas, porHacer, per, grupos);
 
   // Registro: atrasadas arriba y después una sección por semana
   const reg = principal.createDiv({ cls: "registro", attr: { role: "table", "aria-label": "Exámenes, entregas, prácticas y avances por semana" } });
@@ -71,13 +73,13 @@ export function pintarInicio(ctx: Contexto, el: HTMLElement) {
   for (const { t } of items) veces.set(t.fecha!, (veces.get(t.fecha!) ?? 0) + 1);
   const atrasadas = items.filter((x) => x.t.fecha! < hoy);
   if (atrasadas.length) {
-    rotulo(reg, "Atrasadas", atrasadas.length).addClass("registro-semana-atrasada");
+    rotulo(reg, "Atrasadas", atrasadas.filter((x) => pendiente(x.t)).length).addClass("registro-semana-atrasada");
     for (const x of atrasadas) filaRegistro(ctx, reg, x, veces, todas);
   }
   for (const l of semanas) {
     const deLaSemana = futuras.filter((x) => lunesDe(x.t.fecha!) === l);
     if (!deLaSemana.length) continue;
-    const r = rotulo(reg, nombreSemana(l, hoy, per), deLaSemana.length);
+    const r = rotulo(reg, nombreSemana(l, hoy, per), deLaSemana.filter((x) => pendiente(x.t)).length);
     grupos.set(l, r);
     for (const x of deLaSemana) filaRegistro(ctx, reg, x, veces, todas);
   }
@@ -167,15 +169,17 @@ function casilla(ctx: Contexto, el: HTMLElement, t: TareaIdx, alMarcar: () => vo
 function filaRegistro(ctx: Contexto, reg: HTMLElement, { t, tipo }: Item, veces: Map<ISO, number>, todas: TareaIdx[]) {
   const { p, hoy } = ctx;
   const d = diasEntre(hoy, t.fecha!);
-  const f = reg.createDiv({ cls: `registro-fila registro-${tipo}`, attr: { role: "row", tabindex: "0" } });
+  const f = reg.createDiv({ cls: `registro-fila registro-${tipo}`, attr: { role: "row", tabindex: "0", "data-linea": String(t.linea) } });
   f.style.setProperty("--tarea-color", p.color(t.tags[0]));
-  if (d < 0) f.addClass("registro-atrasada");
+  if (t.hecha) f.addClass("registro-hecha");
+  else if (d < 0) f.addClass("registro-atrasada");
   // Casilla (los exámenes no la llevan: se dan por hechos cuando pasa su fecha)
   const celda = f.createSpan({ cls: "registro-casilla" });
   if (tipo !== "examen") casilla(ctx, celda, t, () => f.addClass("registro-hecha"));
   const faltan = f.createSpan({ cls: `registro-dias${d >= 0 && d <= 3 ? " pronto" : ""}` });
-  faltan.createSpan({ cls: "registro-n", text: d === 0 ? "hoy" : String(Math.abs(d)) });
-  if (d !== 0) faltan.createSpan({ cls: "registro-u", text: d < 0 ? "tarde" : d === 1 ? "día" : "días" });
+  if (t.hecha) sello(faltan, "HECHO");
+  else faltan.createSpan({ cls: "registro-n", text: d === 0 ? "hoy" : String(Math.abs(d)) });
+  if (d !== 0 && !t.hecha) faltan.createSpan({ cls: "registro-u", text: d < 0 ? "tarde" : d === 1 ? "día" : "días" });
   const fe = f.createSpan({ cls: "registro-fecha" });
   fe.createSpan({ text: `${fechaColumna(t.fecha!)} ${fechaCorta(t.fecha!).split(" ").pop()}` });
   if (t.hora) fe.createSpan({ cls: "registro-hora", text: t.hora });
@@ -206,10 +210,10 @@ function subtareasDe(ctx: Contexto, reg: HTMLElement, hijos: TareaIdx[]) {
   const { p, hoy } = ctx;
   const caja = reg.createDiv({ cls: "registro-subs", attr: { role: "row" } });
   for (const h of hijos) {
-    const s = caja.createDiv({ cls: "registro-sub", attr: { tabindex: "0" } });
+    const s = caja.createDiv({ cls: "registro-sub", attr: { tabindex: "0", "data-linea": String(h.linea) } });
     if (h.hecha) s.addClass("registro-hecha");
     casilla(ctx, s, h, () => s.addClass("registro-hecha"));
-    s.createSpan({ cls: "registro-sub-desc", text: h.descripcion });
+    s.createSpan({ cls: "registro-sub-desc" }).createSpan({ text: h.descripcion });
     if (h.fecha && !h.hecha) {
       const tarde = h.fecha < hoy;
       s.createSpan({ cls: `registro-sub-fecha${tarde ? " tarde" : ""}`, text: `${fechaColumna(h.fecha)}${h.hora ? ` ${h.hora}` : ""}` });
